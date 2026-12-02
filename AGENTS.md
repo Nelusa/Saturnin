@@ -46,6 +46,10 @@ attribution or pull requests. Project rules may add to them, never relax them.
 - Write that body with `git commit -F <file>`, an editor drops lines starting with `#`. Use the
   sections of `.github/pull_request_template.md` when the repository has one, otherwise
   `## What and why`, `## How it was verified` and `## What to review`.
+- Pull requests and commits carry Nela's identity, so write their descriptions and messages
+  in Nela's own voice, first person ("On my iPhone…", "my decision 2026-11-18"), never about Nela in
+  the third person ("Nela on her iPhone…", "Nela's decision"). Docs and `AGENTS.md` are written
+  for agents and keep the third person.
 - Push when the change is ready for review, not after every commit: each push to a pull request
   runs all its checks again, and a private repository pays for them in Actions minutes. Run
   the checks you can locally first.
