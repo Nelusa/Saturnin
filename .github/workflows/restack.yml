@@ -7,8 +7,18 @@ name: Restack pull requests
 # by the rebase. The push runs CI again, and auto-merge merges the pull request once it passes.
 # On a conflict nothing is pushed: auto-merge is turned off and a comment says so.
 #
+# Every move runs all checks of the pull request again, paid in Actions minutes. So a pull request
+# that is behind main is moved only when it can't merge as it is: main requires branches to be up
+# to date before merging (the repository's ruleset or branch protection), it conflicts with main,
+# or main already has some of its commits (one below it in a stack merged by rebase). Otherwise
+# auto-merge merges it as it is, and code that two pull requests only break together shows up in
+# CI on main or in the next pull request.
+#
 # Needs the PR_TOKEN secret with Contents, Workflows and Pull requests: Read and write. The push has
 # to start CI, which the default GITHUB_TOKEN can't, and a branch may change workflow files.
+# Classic branch protection (not a ruleset) tells whether branches must be up to date only to a
+# token with Administration: Read-only. Without it every pull request behind main is moved, as if
+# the setting were on.
 
 on:
   push:
@@ -53,6 +63,24 @@ jobs:
             echo "No pull request with auto-merge."
             exit 0
           fi
+          # Must branches be up to date with main before merging? Anything unknown counts as yes,
+          # so a pull request is never left waiting behind main.
+          strict=true
+          if ruleset=$(gh api "repos/$REPO/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks")
+                 | .parameters.strict_required_status_checks_policy] | any') &&
+             classic=$(gh api "repos/$REPO/branches/main" \
+                 --jq '.protection.required_status_checks.enforcement_level // "off"'); then
+            if [ "$ruleset" = true ]; then
+              strict=true
+            elif [ "$classic" = off ]; then
+              strict=false
+            else
+              strict=$(gh api "repos/$REPO/branches/main/protection/required_status_checks" --jq .strict) ||
+                echo "Branch protection can't be read with PR_TOKEN, moving as if it were on."
+              [ "$strict" = false ] || strict=true
+            fi
+          fi
+          echo "Branches must be up to date with main: $strict"
           open=$(gh pr list --repo "$REPO" --state open --base main --json headRefName --jq '.[].headRefName')
           for b in $open; do git fetch --quiet origin "refs/heads/$b:refs/remotes/origin/$b" || true; done
           while read -r number branch <&3; do
@@ -71,6 +99,14 @@ jobs:
             done
             if [ -n "$waits" ]; then
               echo "#$number waits for $waits."
+              continue
+            fi
+            # Merges as it is: no conflict with main (the same merge GitHub tries) and no commit
+            # whose change main already has. A merge-tree error counts as a conflict.
+            if [ "$strict" = false ] &&
+               git merge-tree --write-tree origin/main "origin/$branch" > /dev/null &&
+               ! git cherry origin/main "origin/$branch" | grep -q '^-'; then
+              echo "#$number is behind main but merges as it is, not moved."
               continue
             fi
             old=$(git rev-parse "origin/$branch")
