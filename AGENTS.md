@@ -37,8 +37,8 @@ attribution or pull requests. Project rules may add to them, never relax them.
   repository's merge method) instead of merging by hand: each merges itself once its required
   checks pass, and `.github/workflows/restack.yml` moves the next pull requests of a stack onto
   `main`. If auto-merge is not available, merge them by hand once the checks pass.
-- One pull request does one thing. A repository with the `nelusa-light` block may bundle
-  related small changes, as that block says.
+- One pull request does one thing. A repository with the `nelusa-bundle` block puts related
+  small fixes in one pull request, as that block says.
 - Don't open the pull request yourself: some tools add a footer that stays in the description's
   edit history even after it is removed. Push the branch and `.github/workflows/open-pr.yml`
   opens the pull request, with the subject of the first commit as the title and its body as the
@@ -55,6 +55,9 @@ attribution or pull requests. Project rules may add to them, never relax them.
   the checks you can locally first.
   Push earlier only when you need a result that only CI can give (a test that needs a service
   or a token you don't have), and say so in the description.
+- A workflow job that only runs a short script (no install, build or tests), like the shared
+  ones from `Nelusa/agent-rules`, runs on `ubuntu-slim`: a third of the price per minute, and the
+  job stops after 15 minutes. CI that installs, builds or tests stays on `ubuntu-latest`.
 - The merge method is set per repository on GitHub, don't change it.
 - **From a cloud session (Claude Code on the web), never write to a pull request through the
   GitHub connection:** it appends its own footer to anything written there, and
