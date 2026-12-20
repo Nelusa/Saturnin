@@ -39,7 +39,9 @@ concurrency:
 
 jobs:
   restack:
-    runs-on: ubuntu-latest
+    # One vCPU at a third of the price of ubuntu-latest per minute. The job runs a script for a few
+    # seconds, and this runner stops any job after 15 minutes.
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
